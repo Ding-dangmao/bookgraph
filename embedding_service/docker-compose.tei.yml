@@ -1,0 +1,31 @@
+# Run on the 4090 host (GPU). BookGraph backend calls EMBEDDING_BASE_URL.
+# Example:
+#   cd embedding_service && docker compose -f docker-compose.tei.yml up -d
+#   export EMBEDDING_BASE_URL=http://host.docker.internal:8089
+
+services:
+  tei-bge-m3:
+    image: ghcr.io/huggingface/text-embeddings-inference:89-1.7
+    container_name: bookgraph-tei-bge-m3
+    restart: unless-stopped
+    ports:
+      - "8089:80"
+    environment:
+      # HF_TOKEN: optional for gated models; bge-m3 is public
+      MODEL_ID: BAAI/bge-m3
+    volumes:
+      - tei_model_cache:/data
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    # Non-swarm fallback for docker compose:
+    # Use --gpus all when starting if deploy.devices is ignored:
+    #   docker run --gpus all -p 8089:80 -v tei_model_cache:/data \
+    #     ghcr.io/huggingface/text-embeddings-inference:89-1.7 --model-id BAAI/bge-m3
+
+volumes:
+  tei_model_cache:

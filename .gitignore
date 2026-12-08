@@ -1,0 +1,70 @@
+# ============ 环境与密钥 ============
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets/
+
+# ============ Python ============
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ============ Node / 前端 ============
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.local
+
+# ============ IDE / OS ============
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# ============ 运行时数据与存储 ============
+storage/**
+!storage/.gitkeep
+docker/minio_data/
+data/
+exports/
+*.tar.gz
+*.zip
+*.log
+logs/
+
+# ============ 模型 / 缓存 ============
+.cache/
+models/
+*.bin
+*.gguf
+*.safetensors
+
+# ============ 第三方克隆与参考资料（非运行必需） ============
+_refs/
+DeepTutor/
+rules/
+VisualLearning.Skill/
+
+# ============ Alembic ============
+migrations/versions/__pycache__/
+
+# ============ Docker ============
+.docker/
+
+# 本地凭据（绝不入库）
+config.yaml

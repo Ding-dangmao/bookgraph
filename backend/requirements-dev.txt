@@ -1,0 +1,6 @@
+# 测试依赖（开发环境）
+#
+# 运行方式（在仓库根目录）：
+#   pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+#   python -m pytest tests -q
+pytest==8.3.4

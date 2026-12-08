@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hello-Agents · 3D Force Graph</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b1020;
+        --panel: rgba(12, 18, 36, 0.88);
+        --line: rgba(148, 163, 184, 0.25);
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        font-family: "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+        background: radial-gradient(1200px 800px at 20% 0%, #172554 0%, var(--bg) 55%);
+        color: var(--text);
+      }
+      #graph { position: absolute; inset: 0; }
+      .hud {
+        position: absolute;
+        z-index: 10;
+        top: 16px;
+        left: 16px;
+        width: min(360px, calc(100vw - 32px));
+        padding: 14px 16px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--panel);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 12px 40px rgba(0,0,0,.35);
+      }
+      .hud h1 {
+        margin: 0 0 6px;
+        font-size: 16px;
+        font-weight: 650;
+        letter-spacing: .02em;
+      }
+      .hud p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+      .stats {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+        flex-wrap: wrap;
+      }
+      .chip {
+        font-size: 11px;
+        padding: 4px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: rgba(255,255,255,.04);
+      }
+      .legend {
+        margin-top: 12px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px 10px;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .swatch {
+        display: inline-block;
+        width: 8px; height: 8px;
+        border-radius: 50%;
+        margin-right: 6px;
+        vertical-align: middle;
+      }
+      .detail {
+        position: absolute;
+        z-index: 10;
+        right: 16px;
+        bottom: 16px;
+        width: min(340px, calc(100vw - 32px));
+        padding: 14px 16px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--panel);
+        backdrop-filter: blur(10px);
+        display: none;
+      }
+      .detail.show { display: block; }
+      .detail h2 { margin: 0 0 6px; font-size: 15px; color: var(--accent); }
+      .detail .meta { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+      .detail ul { margin: 0; padding-left: 16px; font-size: 12px; max-height: 180px; overflow: auto; }
+      .hint {
+        position: absolute;
+        z-index: 10;
+        left: 16px;
+        bottom: 16px;
+        font-size: 11px;
+        color: var(--muted);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 6px 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="graph"></div>
+    <div class="hud">
+      <h1>Hello-Agents · 3D 力导向图谱</h1>
+      <p>3d-force-graph 预览。拖拽旋转 / 滚轮缩放 / 点节点看邻接。</p>
+      <div class="stats" id="stats"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="detail" id="detail">
+      <h2 id="d-title">—</h2>
+      <div class="meta" id="d-meta"></div>
+      <ul id="d-rels"></ul>
+    </div>
+    <div class="hint">库：3d-force-graph · 数据来自本书当前实体/关系</div>
+
+    <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+    <script src="https://unpkg.com/three-spritetext@1.8.2/dist/three-spritetext.min.js"></script>
+    <script src="https://unpkg.com/3d-force-graph@1.73.3/dist/3d-force-graph.min.js"></script>
+    <script>
+      const TYPE_COLOR = {
+        Concept: "#38bdf8",
+        Algorithm: "#a78bfa",
+        Technology: "#34d399",
+        Method: "#fbbf24",
+        Theory: "#f472b6",
+        DataStructure: "#fb923c",
+        Formula: "#22d3ee",
+        Person: "#e2e8f0",
+      };
+
+      function colorFor(t) {
+        return TYPE_COLOR[t] || "#94a3b8";
+      }
+
+      async function main() {
+        const res = await fetch("./hello_agents_graph3d.json");
+        const data = await res.json();
+        const byId = Object.fromEntries(data.nodes.map((n) => [n.id, n]));
+
+        document.getElementById("stats").innerHTML = [
+          `<span class="chip">节点 ${data.stats.nodes}</span>`,
+          `<span class="chip">边 ${data.stats.links}</span>`,
+          `<span class="chip">${data.title}</span>`,
+        ].join("");
+
+        const types = [...new Set(data.nodes.map((n) => n.entity_type))].sort();
+        document.getElementById("legend").innerHTML = types
+          .map(
+            (t) =>
+              `<div><span class="swatch" style="background:${colorFor(t)}"></span>${t}</div>`
+          )
+          .join("");
+
+        const Graph = ForceGraph3D();
+        const graph = Graph(document.getElementById("graph"))
+          .graphData(data)
+          .backgroundColor("#00000000")
+          .nodeId("id")
+          .nodeLabel((n) => `${n.name}\n${n.entity_type} · deg ${n.degree}`)
+          .nodeVal((n) => 2 + Math.sqrt(n.val || 1) * 2.2)
+          .nodeColor((n) => colorFor(n.entity_type))
+          .nodeOpacity(0.92)
+          .linkColor(() => "rgba(148,163,184,0.35)")
+          .linkWidth(0.6)
+          .linkDirectionalParticles(1)
+          .linkDirectionalParticleWidth(1.2)
+          .linkDirectionalParticleSpeed(0.004)
+          .linkLabel((l) => l.relation_type)
+          .onNodeClick((node) => {
+            const dist = 120;
+            const cam = graph.cameraPosition();
+            const len = Math.hypot(node.x || 1, node.y || 1, node.z || 1) || 1;
+            graph.cameraPosition(
+              {
+                x: (node.x || 0) * (1 + dist / len),
+                y: (node.y || 0) * (1 + dist / len),
+                z: (node.z || 0) * (1 + dist / len),
+              },
+              node,
+              800
+            );
+
+            const neighbors = data.links
+              .filter((l) => l.source === node.id || l.target === node.id ||
+                (l.source && l.source.id === node.id) ||
+                (l.target && l.target.id === node.id))
+              .map((l) => {
+                const s = typeof l.source === "object" ? l.source.id : l.source;
+                const t = typeof l.target === "object" ? l.target.id : l.target;
+                const other = s === node.id ? t : s;
+                const otherNode = byId[other];
+                const dir = s === node.id ? "→" : "←";
+                return `<li>${dir} <b>${l.relation_type}</b> ${otherNode ? otherNode.name : other}</li>`;
+              });
+
+            const detail = document.getElementById("detail");
+            document.getElementById("d-title").textContent = node.name;
+            document.getElementById("d-meta").textContent =
+              `${node.entity_type}${node.domain ? " · " + node.domain : ""} · 度数 ${node.degree}`;
+            document.getElementById("d-rels").innerHTML =
+              neighbors.length ? neighbors.join("") : "<li>无邻接关系</li>";
+            detail.classList.add("show");
+          })
+          .nodeThreeObjectExtend(true);
+
+        // Sparse labels for high-degree nodes only (avoid clutter)
+        graph.nodeThreeObject((node) => {
+          if ((node.degree || 0) < 3) return null;
+          const sprite = new SpriteText(node.name);
+          sprite.color = "#e2e8f0";
+          sprite.textHeight = 3.5;
+          sprite.backgroundColor = "rgba(15,23,42,0.55)";
+          sprite.padding = 1.5;
+          sprite.borderRadius = 2;
+          sprite.position.y = 8;
+          return sprite;
+        });
+
+        graph.d3Force("charge").strength(-80);
+        graph.d3Force("link").distance(36);
+      }
+
+      main().catch((err) => {
+        document.body.innerHTML =
+          `<pre style="padding:24px;color:#fecaca">加载失败: ${err}</pre>`;
+      });
+    </script>
+  </body>
+</html>

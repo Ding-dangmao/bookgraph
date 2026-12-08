@@ -1,0 +1,466 @@
+services:
+  minio:
+    image: minio/minio:latest
+    container_name: bookgraph-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-bookgraph}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-bookgraph_secret_change_me}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: bookgraph-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 $${MINIO_ACCESS_KEY} $${MINIO_SECRET_KEY};
+      mc mb -p local/$${MINIO_BUCKET} || true;
+      mc anonymous set download local/$${MINIO_BUCKET}/public || true;
+      exit 0;
+      "
+    environment:
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-bookgraph}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-bookgraph_secret_change_me}
+      MINIO_BUCKET: ${MINIO_BUCKET:-bookgraph}
+
+  # InfiniFlow Infinity — hybrid full-text + vector (RAGFlow-aligned)
+  infinity:
+    image: infiniflow/infinity:v0.7.5-x64-v3
+    container_name: bookgraph-infinity
+    restart: unless-stopped
+    volumes:
+      - infinity_data:/var/infinity
+      - ./docker/infinity_conf.toml:/infinity_conf.toml:ro
+    command: ["-f", "/infinity_conf.toml"]
+    ports:
+      - "${INFINITY_THRIFT_PORT:-23817}:23817"
+      - "${INFINITY_HTTP_PORT:-23820}:23820"
+    ulimits:
+      nofile:
+        soft: 500000
+        hard: 500000
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:23820/admin/node/current"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 20s
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: bookgraph-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND}
+      MINIO_ENDPOINT: minio:9000
+      # Account API binds NetBird + topcc bridge; container reaches via topcc network
+      TOPC_ACCOUNT_BASE_URL: ${TOPC_ACCOUNT_BASE_URL:-http://182.25.0.1:10110}
+      INFINITY_ENABLED: ${INFINITY_ENABLED:-true}
+      INFINITY_HOST: ${INFINITY_HOST:-infinity}
+      INFINITY_PORT: ${INFINITY_PORT:-23817}
+      VISION_ENABLED: ${VISION_ENABLED:-true}
+      VISION_BASE_URL: ${VISION_BASE_URL:-http://host.docker.internal:11434/v1}
+      VISION_API_KEY: ${VISION_API_KEY:-ollama}
+      VISION_BATCH_MODEL: ${VISION_BATCH_MODEL:-qwen3.5:9b}
+      VISION_COMPLEX_MODEL: ${VISION_COMPLEX_MODEL:-qwen3.5:27b}
+      VISION_SKIP_TRIVIAL: ${VISION_SKIP_TRIVIAL:-true}
+      VISION_CONCURRENCY: ${VISION_CONCURRENCY:-1}
+      VISION_TIMEOUT_SEC: ${VISION_TIMEOUT_SEC:-180}
+      VISION_AUTO_ON_PARSE: ${VISION_AUTO_ON_PARSE:-true}
+      VISION_AUTO_LIMIT: ${VISION_AUTO_LIMIT:-500}
+      VISION_CACHE_ENABLED: ${VISION_CACHE_ENABLED:-true}
+      VISION_CACHE_TTL_SEC: ${VISION_CACHE_TTL_SEC:-604800}
+      VISION_GPU_GATE_DIR: ${VISION_GPU_GATE_DIR:-/var/lib/gpu-insurance}
+      DOCLAYOUT_ENABLED: ${DOCLAYOUT_ENABLED:-true}
+      DOCLAYOUT_BASE_URL: ${DOCLAYOUT_BASE_URL:-http://host.docker.internal:18900}
+      DOCLAYOUT_REPLACE_MINERU_IMAGES: ${DOCLAYOUT_REPLACE_MINERU_IMAGES:-true}
+      DOCLAYOUT_OCR: ${DOCLAYOUT_OCR:-false}
+    volumes:
+      - /var/lib/gpu-insurance:/var/lib/gpu-insurance:ro
+    ports:
+      - "8088:8088"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - default
+      - topcc
+    depends_on:
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      infinity:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8088/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    command: >
+      sh -c "alembic upgrade head &&
+      uvicorn backend.main:app --host 0.0.0.0 --port 8088
+      --workers $${UVICORN_WORKERS:-2}
+      --limit-concurrency $${UVICORN_LIMIT_CONCURRENCY:-200}
+      --timeout-keep-alive 30"
+
+  # Vision / VLM only — no longer shares a process with parse/graph/restructure.
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: bookgraph-worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND}
+      MINIO_ENDPOINT: minio:9000
+      CELERY_CONCURRENCY: ${CELERY_CONCURRENCY:-1}
+      VISION_ENABLED: ${VISION_ENABLED:-true}
+      VISION_BASE_URL: ${VISION_BASE_URL:-http://host.docker.internal:11434/v1}
+      VISION_API_KEY: ${VISION_API_KEY:-ollama}
+      VISION_BATCH_MODEL: ${VISION_BATCH_MODEL:-qwen3.5:9b}
+      VISION_COMPLEX_MODEL: ${VISION_COMPLEX_MODEL:-qwen3.5:27b}
+      VISION_SKIP_TRIVIAL: ${VISION_SKIP_TRIVIAL:-true}
+      VISION_CONCURRENCY: ${VISION_CONCURRENCY:-1}
+      VISION_TIMEOUT_SEC: ${VISION_TIMEOUT_SEC:-180}
+      VISION_AUTO_ON_PARSE: ${VISION_AUTO_ON_PARSE:-true}
+      VISION_AUTO_LIMIT: ${VISION_AUTO_LIMIT:-500}
+      VISION_CACHE_ENABLED: ${VISION_CACHE_ENABLED:-true}
+      VISION_CACHE_TTL_SEC: ${VISION_CACHE_TTL_SEC:-604800}
+      VISION_GPU_GATE_DIR: ${VISION_GPU_GATE_DIR:-/var/lib/gpu-insurance}
+    volumes:
+      - /var/lib/gpu-insurance:/var/lib/gpu-insurance:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      backend:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    command: >
+      celery -A backend.workers.celery_app.celery_app worker
+      -Q vision
+      --hostname=vision@%h
+      --loglevel=INFO
+      --concurrency=${CELERY_CONCURRENCY:-1}
+
+  # MinerU parse + DocLayout image extract — I/O heavy, isolated from LLM/VLM.
+  worker-parse:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: bookgraph-worker-parse
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND}
+      MINIO_ENDPOINT: minio:9000
+      CELERY_CONCURRENCY: ${PARSE_CELERY_CONCURRENCY:-1}
+      DOCLAYOUT_ENABLED: ${DOCLAYOUT_ENABLED:-true}
+      DOCLAYOUT_BASE_URL: ${DOCLAYOUT_BASE_URL:-http://host.docker.internal:18900}
+      DOCLAYOUT_REPLACE_MINERU_IMAGES: ${DOCLAYOUT_REPLACE_MINERU_IMAGES:-true}
+      DOCLAYOUT_OCR: ${DOCLAYOUT_OCR:-false}
+      VISION_AUTO_ON_PARSE: ${VISION_AUTO_ON_PARSE:-true}
+      VISION_AUTO_LIMIT: ${VISION_AUTO_LIMIT:-500}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      backend:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    command: >
+      celery -A backend.workers.celery_app.celery_app worker
+      -Q parse
+      --hostname=parse@%h
+      --loglevel=INFO
+      --concurrency=${PARSE_CELERY_CONCURRENCY:-1}
+
+  # Graph extract + knowledge enrich — LLM heavy, parallel with parse/vision.
+  worker-graph:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: bookgraph-worker-graph
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND}
+      MINIO_ENDPOINT: minio:9000
+      CELERY_CONCURRENCY: ${GRAPH_CELERY_CONCURRENCY:-1}
+      SUMMARY_LLM_CONCURRENCY: ${SUMMARY_LLM_CONCURRENCY:-200}
+      ENRICH_LLM_CONCURRENCY: ${ENRICH_LLM_CONCURRENCY:-3}
+      ENRICH_LLM_GAP_MS: ${ENRICH_LLM_GAP_MS:-400}
+      ENRICH_MAX_ATTEMPTS_PER_ENTITY: ${ENRICH_MAX_ATTEMPTS_PER_ENTITY:-0}
+      INFINITY_ENABLED: ${INFINITY_ENABLED:-true}
+      INFINITY_HOST: ${INFINITY_HOST:-infinity}
+      INFINITY_PORT: ${INFINITY_PORT:-23817}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      backend:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      infinity:
+        condition: service_healthy
+    command: >
+      celery -A backend.workers.celery_app.celery_app worker
+      -Q graph
+      --hostname=graph@%h
+      --loglevel=INFO
+      --concurrency=${GRAPH_CELERY_CONCURRENCY:-1}
+
+  # Restructure / summarize / overview (+ celery catch-all for ping).
+  worker-restructure:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: bookgraph-worker-restructure
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND}
+      MINIO_ENDPOINT: minio:9000
+      CELERY_CONCURRENCY: ${RESTRUCTURE_CELERY_CONCURRENCY:-1}
+      SUMMARY_LLM_CONCURRENCY: ${SUMMARY_LLM_CONCURRENCY:-200}
+      INFINITY_ENABLED: ${INFINITY_ENABLED:-true}
+      INFINITY_HOST: ${INFINITY_HOST:-infinity}
+      INFINITY_PORT: ${INFINITY_PORT:-23817}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      backend:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      infinity:
+        condition: service_healthy
+    command: >
+      celery -A backend.workers.celery_app.celery_app worker
+      -Q restructure,celery
+      --hostname=restructure@%h
+      --loglevel=INFO
+      --concurrency=${RESTRUCTURE_CELERY_CONCURRENCY:-1}
+
+  # Text/graph embedding index — dedicated queue so it runs parallel with vision/graph.
+  worker-embed:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: bookgraph-worker-embed
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND}
+      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_DIM: ${EMBEDDING_DIM}
+      EMBEDDING_TIMEOUT_SEC: ${EMBEDDING_TIMEOUT_SEC:-60}
+      EMBEDDING_BATCH_SIZE: ${EMBEDDING_BATCH_SIZE:-16}
+      INFINITY_ENABLED: ${INFINITY_ENABLED:-true}
+      INFINITY_HOST: ${INFINITY_HOST:-infinity}
+      INFINITY_PORT: ${INFINITY_PORT:-23817}
+      CELERY_CONCURRENCY: ${EMBED_CELERY_CONCURRENCY:-1}
+    hostname: embed
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      backend:
+        condition: service_healthy
+      infinity:
+        condition: service_healthy
+    command: >
+      celery -A backend.workers.celery_app.celery_app worker
+      -Q embed
+      --hostname=embed@%h
+      --loglevel=INFO
+      --concurrency=${EMBED_CELERY_CONCURRENCY:-1}
+
+  # Embed IMAGE blocks that already have vision but no embedding_chunks yet.
+  vision-embedder:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: bookgraph-vision-embedder
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND}
+      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_DIM: ${EMBEDDING_DIM}
+      EMBEDDING_TIMEOUT_SEC: ${EMBEDDING_TIMEOUT_SEC:-60}
+      EMBEDDING_BATCH_SIZE: ${EMBEDDING_BATCH_SIZE:-16}
+      INFINITY_ENABLED: ${INFINITY_ENABLED:-true}
+      INFINITY_HOST: ${INFINITY_HOST:-infinity}
+      INFINITY_PORT: ${INFINITY_PORT:-23817}
+    volumes:
+      - ./scripts/embed_missing_vision_images.py:/app/scripts/embed_missing_vision_images.py:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - infinity
+    command: >
+      python scripts/embed_missing_vision_images.py
+      --loop --keep-alive
+      --sleep 45 --idle-sleep 300
+
+  # Tops up Redis ``vision`` queue when depth drops; survives worker restarts.
+  vision-filler:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: bookgraph-vision-filler
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND}
+      VISION_ENABLED: ${VISION_ENABLED:-true}
+      VISION_BATCH_MODEL: ${VISION_BATCH_MODEL:-qwen3.5:9b}
+      VISION_COMPLEX_MODEL: ${VISION_COMPLEX_MODEL:-qwen3.5:27b}
+      VISION_GPU_GATE_DIR: ${VISION_GPU_GATE_DIR:-/var/lib/gpu-insurance}
+    volumes:
+      - /var/lib/gpu-insurance:/var/lib/gpu-insurance:ro
+      - ./scripts/fill_vision_queue.py:/app/scripts/fill_vision_queue.py:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - worker
+    command: >
+      python scripts/fill_vision_queue.py
+      --loop --keep-alive
+      --max-depth 3 --batch-limit 80
+      --sleep 40 --idle-sleep 300
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: bookgraph-frontend
+    restart: unless-stopped
+    ports:
+      - "5180:5180"
+    environment:
+      # 浏览器走同源 /api、/health；Vite 在容器内转发到 backend
+      VITE_API_BASE_URL: ""
+      API_PROXY_TARGET: http://backend:8088
+      # OmniRoute 模型浏览 / 对话（密钥仅注入 Vite 代理，不进浏览器）
+      OMNIROUTE_USABLE_URL: ${OMNIROUTE_USABLE_URL:-http://192.168.110.242:20138}
+      OMNIROUTE_INFERENCE_URL: ${OMNIROUTE_INFERENCE_URL:-http://192.168.110.242:20128}
+      OMNIROUTE_API_KEY: ${OMNIROUTE_API_KEY:-}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # Dev/CI mock embeddings (hash vectors). Production: TEI+BGE-M3 on 4090.
+  # Override EMBEDDING_BASE_URL to TEI host when GPU service is up.
+  embedding-mock:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: bookgraph-embedding-mock
+    restart: unless-stopped
+    command: ["python", "/app/embedding_service/mock_server.py"]
+    ports:
+      - "8089:8089"
+    volumes:
+      - ./embedding_service:/app/embedding_service:ro
+
+  # P2: docker compose --profile mineru up -d
+  mineru:
+    profiles: ["mineru"]
+    build:
+      context: .
+      dockerfile: docker/mineru/Dockerfile
+    image: mineru:4
+    container_name: bookgraph-mineru
+    restart: unless-stopped
+    ports:
+      - "18000:8000"
+    environment:
+      MINERU_MODEL_SOURCE: local
+      MINERU_MODEL_SMALL_BACKEND: torch
+    entrypoint: ["mineru-kit"]
+    command:
+      [
+        "api-server",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+        "--tier",
+        "${MINERU_TIER:-flash}",
+      ]
+    ipc: host
+    gpus: all
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/v1/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+    volumes:
+      - mineru_models:/root/.cache
+
+volumes:
+  minio_data:
+  mineru_models:
+  infinity_data:
+
+networks:
+  topcc:
+    external: true
+    name: topcc
