@@ -48,10 +48,11 @@ class Settings(BaseSettings):
     # Chapter hierarchical summarization: parts are grouped into batches of at
     # most this many characters, each batch is summarized, then reduced.
     chapter_summary_batch_chars: int = 4500
-    # Local llama.cpp (Qwen4-35B-A3B) OpenAI-compatible endpoint, reached through
-    # the docker bridge proxy. Used as the last-resort summary model and for
-    # offline repair runs (SUMMARY_FORCE_MODEL=llamacpp/qwen4-35b).
-    summary_local_base_url: str = "http://182.28.0.1:18740/v1"
+    # Local llama.cpp (Qwen4-35B-A3B) OpenAI-compatible endpoint. Used as the
+    # last-resort summary model and for offline repair runs
+    # (SUMMARY_FORCE_MODEL=llamacpp/qwen4-35b).
+    # 由 SUMMARY_LOCAL_BASE_URL 注入；未配置时调用会给出明确报错。
+    summary_local_base_url: str = ""
     summary_local_model: str = "qwen4-35b"
     # Non-empty → every summary/overview call goes straight to this model id,
     # bypassing the remote free-model pool (repair mode).

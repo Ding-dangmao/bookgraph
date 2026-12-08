@@ -60,7 +60,11 @@ def _is_llamacpp(model_id: str) -> bool:
 
 def _llamacpp_base() -> str:
     base = (get_settings().summary_local_base_url or "").strip().rstrip("/")
-    return base or "http://182.28.0.1:18740/v1"
+    if not base:
+        raise RuntimeError(
+            "SUMMARY_LOCAL_BASE_URL 未配置：本地 llama.cpp 的 OpenAI 兼容地址缺失"
+        )
+    return base
 
 
 def _chat_via_llamacpp(
