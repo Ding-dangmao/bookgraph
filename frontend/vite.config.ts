@@ -36,10 +36,27 @@ export default defineConfig(({ mode }) => {
     env.EMBEDDING_API_KEY ||
     env.USABLE_LIST_API_KEY ||
     ''
-  const usableTarget =
-    env.OMNIROUTE_USABLE_URL || 'http://192.168.110.242:20138'
-  const inferenceTarget =
-    env.OMNIROUTE_INFERENCE_URL || 'http://192.168.110.242:20128'
+  // 未配置时不启用对应代理，避免回落到硬编码的内网地址
+  const usableTarget = env.OMNIROUTE_USABLE_URL || ''
+  const inferenceTarget = env.OMNIROUTE_INFERENCE_URL || ''
+
+  const omniProxy: Record<string, object> = {}
+  if (usableTarget) {
+    omniProxy['/omni-usable'] = {
+      target: usableTarget,
+      changeOrigin: true,
+      rewrite: (path: string) => path.replace(/^\/omni-usable/, ''),
+      configure: withOmniAuth(omniKey),
+    }
+  }
+  if (inferenceTarget) {
+    omniProxy['/omni-v1'] = {
+      target: inferenceTarget,
+      changeOrigin: true,
+      rewrite: (path: string) => path.replace(/^\/omni-v1/, '/v1'),
+      configure: withOmniAuth(omniKey),
+    }
+  }
 
   return {
     plugins: [vue()],
@@ -68,18 +85,7 @@ export default defineConfig(({ mode }) => {
           target: proxyTarget,
           changeOrigin: true,
         },
-        '/omni-usable': {
-          target: usableTarget,
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/omni-usable/, ''),
-          configure: withOmniAuth(omniKey),
-        },
-        '/omni-v1': {
-          target: inferenceTarget,
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/omni-v1/, '/v1'),
-          configure: withOmniAuth(omniKey),
-        },
+        ...omniProxy,
       },
     },
     preview: {

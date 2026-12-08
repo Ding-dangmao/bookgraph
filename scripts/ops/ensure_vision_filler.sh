@@ -10,7 +10,7 @@ ts() { date '+%F %T'; }
 WORKER=${WORKER_CONTAINER:-bookgraph-worker}
 FILLER=${FILLER_CONTAINER:-bookgraph-vision-filler}
 EMBEDDER=${EMBEDDER_CONTAINER:-bookgraph-vision-embedder}
-COMPOSE_DIR=${COMPOSE_DIR:-/home/ddcat/o_service/book}
+COMPOSE_DIR=${COMPOSE_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}
 COMPOSE=(docker compose -f "$COMPOSE_DIR/docker-compose.yml")
 
 ensure_container() {

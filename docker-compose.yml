@@ -397,8 +397,9 @@ services:
       VITE_API_BASE_URL: ""
       API_PROXY_TARGET: http://backend:8088
       # OmniRoute 模型浏览 / 对话（密钥仅注入 Vite 代理，不进浏览器）
-      OMNIROUTE_USABLE_URL: ${OMNIROUTE_USABLE_URL:-http://192.168.110.242:20138}
-      OMNIROUTE_INFERENCE_URL: ${OMNIROUTE_INFERENCE_URL:-http://192.168.110.242:20128}
+      # 地址由 .env 注入；未设置时不启用 /omni-* 代理
+      OMNIROUTE_USABLE_URL: ${OMNIROUTE_USABLE_URL:-}
+      OMNIROUTE_INFERENCE_URL: ${OMNIROUTE_INFERENCE_URL:-}
       OMNIROUTE_API_KEY: ${OMNIROUTE_API_KEY:-}
       EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
     depends_on:

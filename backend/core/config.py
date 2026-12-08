@@ -181,18 +181,19 @@ class Settings(BaseSettings):
     # Commit IMAGE rows every N figures during DocLayout persist.
     doclayout_persist_batch: int = 10
 
-    # TOPC 统一账号 API（密码校验；密钥仅后端，不直连 .66）
-    topc_account_base_url: str = "http://100.64.146.58:10110"
+    # TOPC 统一账号 API（密码校验；密钥仅后端）。
+    # 必须由 TOPC_ACCOUNT_BASE_URL 注入，仓库不保存内网地址；留空时登录接口返回未配置。
+    topc_account_base_url: str = ""
     topc_account_api_key: str = ""
     topc_account_timeout_seconds: float = 8.0
     auth_session_hours: int = 720  # ≈ 30 days / 1 month
 
-    # Nacos 3（4090 · namespace topc_service）
+    # Nacos 3（可选，默认关闭；地址与命名空间由部署环境注入，仓库不保存内网信息）
     nacos_enabled: bool = False
-    nacos_server_addr: str = "192.168.110.42:8848"
-    nacos_username: str = "topc"
+    nacos_server_addr: str = ""
+    nacos_username: str = ""
     nacos_password: str = ""
-    nacos_namespace: str = "a4c42746-e1d6-4e2d-b1ae-f1c3c6b7c9de"
+    nacos_namespace: str = ""
     nacos_group: str = "DEFAULT_GROUP"
     nacos_service_name: str = "topc-bookgraph-api"
     nacos_ip: str = ""

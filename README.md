@@ -100,14 +100,13 @@ book/
 
 | 文档 | 内容 |
 |---|---|
-| [`docs/API.md`](docs/API.md) | **完整接口文档**：鉴权、异步任务模型、接口明细与真实响应示例 |
-| [`docs/资源来源与许可.md`](docs/资源来源与许可.md) | 模型权重、开源软件与外部服务的来源及许可 |
-| [`NOTICE`](NOTICE) | 第三方组件归属与义务 |
+| [`docs/API.md`](docs/API.md) | 接口文档：鉴权、异步任务、接口明细与响应示例 |
+| [`docs/资源来源与许可.md`](docs/资源来源与许可.md) | 资源下载与校验步骤、对外服务前的许可待办 |
+| [`NOTICE`](NOTICE) | 第三方组件归属 |
 
-设计说明、运维记录、验收记录等**开发细节文档不入库**，仅在本地维护于
-`docs-internal/`（已加入 `.gitignore`）。
+开发细节文档不入库，本地见 `docs-internal/`。
 
-在线接口文档：服务启动后访问 `http://<host>:8088/docs`（Swagger UI）。
+接口在线调试：`http://<host>:8088/docs`。
 
 ## 测试
 
@@ -126,26 +125,8 @@ python -m pytest tests -q
 
 ## 许可证
 
-本项目以 **Apache License 2.0** 发布，详见 [`LICENSE`](LICENSE)。
+Apache License 2.0，见 [`LICENSE`](LICENSE)（`Copyright 2026 Ding-dangmao`）。
+第三方归属见 [`NOTICE`](NOTICE)。
 
-```
-Copyright 2026 Ding-dangmao
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-```
-
-第三方组件、模型与服务的来源及许可，见 [`NOTICE`](NOTICE) 与
-[`docs/资源来源与许可.md`](docs/资源来源与许可.md)。
-
-### 关于 DocLayout-YOLO（AGPL-3.0）
-
-本项目运行时通过 HTTP 调用独立的 DocLayout-YOLO 服务，其服务端脚本依赖
-AGPL-3.0 的 `ultralytics`，**已移出本仓库**（单独部署于 GPU 节点），因此
-本仓库源码本身不含 AGPL 组件。
-
-若将该服务对外提供，需按 AGPL-3.0 第 13 条履行源码提供义务，或向
-Ultralytics 购买商业授权。详见文档中的风险说明。
+对外提供服务前需完成的许可事项，见
+[`docs/资源来源与许可.md`](docs/资源来源与许可.md) 第 5 节。

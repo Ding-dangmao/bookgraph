@@ -14,12 +14,12 @@
 
 ## `ops/`（宿主机运维脚本）
 
-针对具体部署机写的，**包含绝对路径**（`/home/ddcat/...`、`/home/robot/...`），
-迁移到其他机器需要先改路径。
+依赖部署环境，仓库里的版本**只保留通用逻辑**，主机路径与地址一律由环境变量传入
+（`BOOK_ROOT`、`STUDY_DIR`、`DOCLAYOUT_BASE_URL`、`COMPOSE_DIR`）。
 
 | 脚本 | 用途 |
 |---|---|
-| `restart_after_reboot.sh` | 重启后按顺序拉起各服务（book / study / 其他子系统） |
+| `restart_after_reboot.sh` | 重启后按顺序拉起各服务（book / study），`STUDY_DIR` 为空则跳过 |
 | `ensure_vision_filler.sh` | 保证视觉标注队列有常驻消费者 |
 
 ## `scratch/`（一次性诊断）
