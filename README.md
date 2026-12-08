@@ -93,8 +93,8 @@ book/
 └── .env.example
 ```
 
-本地克隆后不入库的目录（`.gitignore`）：`data/`（模型/实验数据）、`_refs/`、`DeepTutor/`、
-`rules/`、`VisualLearning.Skill/`、`exports/`、`node_modules/`、`.venv/`、`.env`、`config.yaml`。
+本地克隆后不入库的目录（`.gitignore`）：`data/`（模型/实验数据）、`_refs/`、
+`node_modules/`、`.venv/`、`.env`、`config.yaml`。
 
 ## 文档
 

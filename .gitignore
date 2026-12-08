@@ -56,9 +56,6 @@ models/
 
 # ============ 第三方克隆与参考资料（非运行必需） ============
 _refs/
-DeepTutor/
-rules/
-VisualLearning.Skill/
 
 # ============ Alembic ============
 migrations/versions/__pycache__/
