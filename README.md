@@ -63,8 +63,8 @@ curl http://127.0.0.1:18000/v1/health
 | P10 | Knowledge Explorer 交互原型（listen/accept 标杆页） |
 | P11 | V3 真实知识检索：POST /api/explore + Explorer 接入 |
 | P12 | 混合检索：本地 BGE-M3 + pgvector + RRF |
-| P13 | TOPC 转义层：`/api/bridge` catalog / overview / knowledge-pack / retrieve（见 `docs/design/P13_TOPC_Bridge.md`） |
-| P14 | TOPC 统一账号登录 + 本地扩展属性 + Nacos 注册 `bookgraph-api`（见 `docs/design/P14_TOPC_Auth_Nacos.md`） |
+| P13 | TOPC 转义层：`/api/bridge` catalog / overview / knowledge-pack / retrieve |
+| P14 | TOPC 统一账号登录 + 本地扩展属性 + Nacos 注册 `bookgraph-api` |
 
 ## 目录结构
 
@@ -82,12 +82,10 @@ book/
 │   ├── api/              # 接口测试
 │   └── unit/             # 单元测试
 ├── storage/              # 运行期存储挂载点（内容不入库）
-├── docs/                 # 文档（见 docs/README.md）
+├── docs/                 # 对外文档（见 docs/README.md）
 │   ├── API.md
-│   ├── architecture/
-│   ├── design/
-│   ├── operations/
-│   └── acceptance/
+│   ├── README.md
+│   └── 资源来源与许可.md
 ├── docker-compose.yml
 ├── alembic.ini
 └── .env.example

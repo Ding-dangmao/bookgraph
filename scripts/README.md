@@ -10,8 +10,7 @@
 `batch_toc_doclayout_vision.py`。
 
 > `doclayout_server.py` 与 `doclayout_extract_figures.py` 依赖 AGPL-3.0 的
-> `ultralytics`，已移出本仓库，单独部署于 GPU 节点（见
-> `docs/operations/P17_辅助GPU部署.md`）。
+> `ultralytics`，已移出本仓库，单独部署于 GPU 节点。
 
 ## `ops/`（宿主机运维脚本）
 
