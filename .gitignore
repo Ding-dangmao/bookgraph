@@ -49,7 +49,9 @@ logs/
 
 # ============ 模型 / 缓存 ============
 .cache/
-models/
+# 仅忽略仓库根目录下的权重目录；不能写成 models/，
+# 否则会连 backend/models（ORM 层）一起忽略。
+/models/
 *.bin
 *.gguf
 *.safetensors
