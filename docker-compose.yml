@@ -406,20 +406,6 @@ services:
       backend:
         condition: service_healthy
 
-  # Dev/CI mock embeddings (hash vectors). Production: TEI+BGE-M3 on 4090.
-  # Override EMBEDDING_BASE_URL to TEI host when GPU service is up.
-  embedding-mock:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
-    container_name: bookgraph-embedding-mock
-    restart: unless-stopped
-    command: ["python", "/app/embedding_service/mock_server.py"]
-    ports:
-      - "8089:8089"
-    volumes:
-      - ./embedding_service:/app/embedding_service:ro
-
   # P2: docker compose --profile mineru up -d
   mineru:
     profiles: ["mineru"]
