@@ -65,3 +65,6 @@ migrations/versions/__pycache__/
 
 # 本地凭据（绝不入库）
 config.yaml
+
+# ============ 内部文档（开发细节 / 内网拓扑，不入库） ============
+docs-internal/

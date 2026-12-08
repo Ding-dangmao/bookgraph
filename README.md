@@ -98,17 +98,16 @@ book/
 
 ## 文档
 
-文档入口：[`docs/README.md`](docs/README.md)（按 接口 / 架构 / 设计 / 运维 / 验收 分类）。
+文档入口：[`docs/README.md`](docs/README.md)。
 
 | 文档 | 内容 |
 |---|---|
 | [`docs/API.md`](docs/API.md) | **完整接口文档**：鉴权、异步任务模型、接口明细与真实响应示例 |
-| [`docs/architecture/部署架构与拓扑.md`](docs/architecture/部署架构与拓扑.md) | 部署拓扑与服务依赖 |
-| [`docs/operations/服务重启与恢复记录.md`](docs/operations/服务重启与恢复记录.md) | 重启/恢复操作记录 |
-| [`docs/operations/P17_辅助GPU部署.md`](docs/operations/P17_辅助GPU部署.md) | 辅助 GPU 节点部署 |
-| [`docs/design/DocLayout优化.md`](docs/design/DocLayout优化.md) | DocLayout 版面优化 |
-| [`docs/design/TOC目录引导划章.md`](docs/design/TOC目录引导划章.md) | 目录引导划章设计 |
-| [`docs/architecture/nacos/`](docs/architecture/nacos/) | Nacos 配置样例 |
+| [`docs/资源来源与许可.md`](docs/资源来源与许可.md) | 模型权重、开源软件与外部服务的来源及许可 |
+| [`NOTICE`](NOTICE) | 第三方组件归属与义务 |
+
+设计说明、运维记录、验收记录等**开发细节文档不入库**，仅在本地维护于
+`docs-internal/`（已加入 `.gitignore`）。
 
 在线接口文档：服务启动后访问 `http://<host>:8088/docs`（Swagger UI）。
 
