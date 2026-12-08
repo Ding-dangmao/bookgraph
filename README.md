@@ -1,5 +1,8 @@
 # BookGraph
 
+把 PDF / EPUB 教材解析成可检索、可溯源、可视化的知识图谱。
+功能与截图见 [`docs/项目介绍.md`](docs/项目介绍.md)。
+
 ## 1. 准备
 
 - 安装 Docker 与 Docker Compose。
@@ -83,6 +86,7 @@ docker compose down
 
 | 文档 | 内容 |
 |---|---|
+| [`docs/项目介绍.md`](docs/项目介绍.md) | 功能、截图、技术栈与设计取舍 |
 | [`docs/API.md`](docs/API.md) | 接口明细与调用示例 |
 | [`docs/资源来源与许可.md`](docs/资源来源与许可.md) | 资源下载、校验步骤与许可待办 |
 
