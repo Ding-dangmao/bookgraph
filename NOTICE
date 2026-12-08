@@ -1,0 +1,74 @@
+BookGraph
+Copyright 2026 Ding-dangmao
+
+本产品在运行时会调用以下第三方组件/服务。它们以独立进程或独立服务的形式
+使用，不包含在本仓库源码中，其著作权归各自作者所有。
+
+================================================================================
+以独立服务形式调用（不链接、不分发其源码）
+================================================================================
+
+MinerU
+  用途    ：PDF/EPUB 版面与文本解析
+  版本    ：4.0.12（独立容器）
+  许可    ：MinerU Open Source License（基于 Apache-2.0 加附加条款）
+  来源    ：https://github.com/opendatalab/MinerU
+  义务    ：若基于 MinerU 向第三方提供在线服务，须在产品界面或公开文档中
+            明确标注使用了 MinerU。详见 docs/资源来源与许可.md
+
+DocLayout-YOLO
+  用途    ：版面检测与整图裁切
+  许可    ：GNU AGPL-3.0（上游），权重文件不随本仓库分发
+  来源    ：https://github.com/opendatalab/DocLayout-YOLO
+  说明    ：其服务端启动脚本（依赖 AGPL 的 ultralytics）已移出本仓库，
+            单独放置于 GPU 节点，不随本仓库分发。
+  注意    ：若对外提供网络服务，需按 AGPL-3.0 第 13 条履行源码提供义务，
+            或向 Ultralytics 购买商业授权。
+
+MinIO
+  用途    ：对象存储
+  版本    ：RELEASE.2025-09-07T16-13-09Z（独立容器，未修改）
+  许可    ：GNU AGPL-3.0
+  来源    ：https://github.com/minio/minio
+
+Infinity
+  用途    ：向量与全文混合检索
+  版本    ：v0.7.5-x64-v3（独立容器）
+  许可    ：Apache-2.0
+  来源    ：https://github.com/infiniflow/infinity
+
+Nacos
+  用途    ：服务注册（默认关闭）
+  许可    ：Apache-2.0
+  来源    ：https://github.com/alibaba/nacos
+
+PostgreSQL + pgvector
+  用途    ：关系数据与向量存储
+  许可    ：PostgreSQL License / Apache-2.0
+  来源    ：https://www.postgresql.org  /  https://github.com/pgvector/pgvector
+
+Redis
+  用途    ：队列与缓存
+  许可    ：RSALv2 / SSPLv1（≥7.4 亦可选 AGPLv3）
+  来源    ：https://redis.io
+
+================================================================================
+以库形式引入（Python / 前端依赖）
+================================================================================
+
+后端 Python 依赖与其许可清单见 docs/资源来源与许可.md。
+前端 Node 依赖（Vue / Element Plus / Cytoscape / KaTeX / PDF.js 等）均为
+MIT 或 Apache-2.0，完整列表见 frontend/package.json。
+
+KaTeX 字体与 PDF.js 的许可文本随 node_modules 分发，构建产物中保留其声明。
+
+================================================================================
+模型与数据
+================================================================================
+
+文本向量模型：Qwen/Qwen3-Embedding-0.6B（Apache-2.0）
+备选向量模型：BAAI/bge-m3（MIT）
+说明：模型权重不随本仓库分发，运行时由部署方自行拉取。
+
+书籍内容由使用者自行上传，其著作权归原作者与出版方所有。本仓库不包含任何
+书籍原文。

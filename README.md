@@ -126,3 +126,29 @@ python -m pytest tests -q
 - 业务代码不直接依赖 MinerU 原始 JSON；经 Unified Document Adapter。
 - 知识点必须保留证据；禁止伪造出处。
 - 按阶段验收，先跑通解析→统一模型→图谱→溯源再做复杂 UI。
+
+## 许可证
+
+本项目以 **Apache License 2.0** 发布，详见 [`LICENSE`](LICENSE)。
+
+```
+Copyright 2026 Ding-dangmao
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+```
+
+第三方组件、模型与服务的来源及许可，见 [`NOTICE`](NOTICE) 与
+[`docs/资源来源与许可.md`](docs/资源来源与许可.md)。
+
+### 关于 DocLayout-YOLO（AGPL-3.0）
+
+本项目运行时通过 HTTP 调用独立的 DocLayout-YOLO 服务，其服务端脚本依赖
+AGPL-3.0 的 `ultralytics`，**已移出本仓库**（单独部署于 GPU 节点），因此
+本仓库源码本身不含 AGPL 组件。
+
+若将该服务对外提供，需按 AGPL-3.0 第 13 条履行源码提供义务，或向
+Ultralytics 购买商业授权。详见文档中的风险说明。

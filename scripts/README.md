@@ -7,7 +7,11 @@
 
 被 `docker-compose.yml` 或文档直接引用的数据处理 / 维护脚本，例如
 `repair_book_summaries.py`、`reindex_embeddings_queue.py`、
-`doclayout_server.py`、`batch_toc_doclayout_vision.py`。
+`batch_toc_doclayout_vision.py`。
+
+> `doclayout_server.py` 与 `doclayout_extract_figures.py` 依赖 AGPL-3.0 的
+> `ultralytics`，已移出本仓库，单独部署于 GPU 节点（见
+> `docs/operations/P17_辅助GPU部署.md`）。
 
 ## `ops/`（宿主机运维脚本）
 
