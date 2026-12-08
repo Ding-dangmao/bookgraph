@@ -1,7 +1,22 @@
 # BookGraph
 
 把 PDF / EPUB 教材解析成可检索、可溯源、可视化的知识图谱。
-功能与截图见 [`docs/项目介绍.md`](docs/项目介绍.md)。
+
+`上传 → 目录校对 → 正文解析 ∥ 抽图 → 视觉标注 → 知识抽取 → 体系重构 → 向量索引`
+
+| 书籍管理 | 书籍阅读 |
+|---|---|
+| ![书籍管理](docs/screenshots/01-books.webp) | ![书籍阅读](docs/screenshots/02-reader.webp) |
+
+| 知识探索 | 知识图谱 |
+|---|---|
+| ![知识探索](docs/screenshots/03-explore.webp) | ![知识图谱](docs/screenshots/04-graph.webp) |
+
+| Vision 队列 | 模型浏览 |
+|---|---|
+| ![Vision 队列](docs/screenshots/05-vision.webp) | ![模型浏览](docs/screenshots/06-models.webp) |
+
+更多说明见 [`docs/项目介绍.md`](docs/项目介绍.md)。
 
 ## 1. 准备
 
