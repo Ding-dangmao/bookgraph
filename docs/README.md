@@ -44,6 +44,7 @@
 |---|---|
 | [`服务重启与恢复记录.md`](operations/服务重启与恢复记录.md) | 历次重启与恢复操作记录 |
 | [`重启前运行清单.md`](operations/重启前运行清单.md) | 重启前的完整运行状态快照 |
+| [`工程规范与已知风险.md`](operations/工程规范与已知风险.md) | 规范审计结论、主动接受的偏离项与性能修复记录 |
 | [`P17_辅助GPU部署.md`](operations/P17_辅助GPU部署.md) | 辅助 GPU 节点（2060）部署 |
 
 重启后拉起脚本：[`../scripts/ops/restart_after_reboot.sh`](../scripts/ops/restart_after_reboot.sh)

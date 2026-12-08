@@ -27,4 +27,7 @@ COPY alembic.ini /app/alembic.ini
 
 EXPOSE 8088
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+    CMD curl -fsS http://localhost:8088/health || exit 1
+
 CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8088"]

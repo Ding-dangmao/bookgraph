@@ -119,6 +119,7 @@ def index_book_embeddings(
         db.scalars(select(EntityBook.entity_id).where(EntityBook.book_id == book_id)).all()
     )
     entities = list(db.scalars(select(Entity).where(Entity.id.in_(entity_ids))).all()) if entity_ids else []
+    entities_by_id = {e.id: e for e in entities}
 
     prepared: list[dict[str, Any]] = []
     for e in entities:
@@ -278,7 +279,7 @@ def index_book_embeddings(
         for ets in db.scalars(
             select(EntityTextSummary).where(EntityTextSummary.book_id == book_id)
         ).all():
-            ent = next((e for e in entities if e.id == ets.entity_id), None)
+            ent = entities_by_id.get(ets.entity_id)
             name = ent.name if ent else str(ets.entity_id)
             content = f"【实体原文】{name}\n{ets.summary or ''}".strip()
             if len(content) < 8:

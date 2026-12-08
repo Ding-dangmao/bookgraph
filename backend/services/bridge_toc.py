@@ -8,7 +8,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.models.chapter import Chapter, DocumentBlock
@@ -997,15 +997,20 @@ def get_bridge_toc(db: Session, book_id: UUID, *, sample_n: int = 6) -> BridgeTo
         if chapter_id and entity_id:
             ents_by_ch[chapter_id].add(entity_id)
 
-    block_count_by_ch: dict[UUID, int] = defaultdict(int)
-    for (chapter_id,) in db.execute(
-        select(DocumentBlock.chapter_id).where(
-            DocumentBlock.book_id == book_id,
-            DocumentBlock.chapter_id.is_not(None),
+    # Count blocks per chapter in SQL: pulling ~12k rows into Python just to
+    # tally them dominated this endpoint's latency.
+    block_count_by_ch: dict[UUID, int] = {
+        chapter_id: int(total)
+        for chapter_id, total in db.execute(
+            select(DocumentBlock.chapter_id, func.count())
+            .where(
+                DocumentBlock.book_id == book_id,
+                DocumentBlock.chapter_id.is_not(None),
+            )
+            .group_by(DocumentBlock.chapter_id)
         )
-    ):
-        if chapter_id:
-            block_count_by_ch[chapter_id] += 1
+        if chapter_id
+    }
 
     all_entity_ids = {eid for ids in ents_by_ch.values() for eid in ids}
     name_map = {

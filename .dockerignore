@@ -1,0 +1,47 @@
+# Keep the build context small and free of secrets.
+# Without this file the context was ~358MB (mostly frontend/node_modules).
+
+.git
+.gitignore
+.github
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Node / frontend
+frontend/node_modules/
+frontend/dist/
+npm-debug.log*
+
+# Local data and heavy artifacts (mounted as volumes at runtime instead)
+data/
+storage/
+models/
+*.pdf
+*.zip
+*.tar.gz
+outputs/
+release/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+config.yaml
+credentials*
+
+# Editor / OS noise
+.cursor/
+rules/
+*.md.bak
+.DS_Store
+*.log

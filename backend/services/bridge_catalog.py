@@ -170,12 +170,21 @@ def get_bridge_overview(
 
     meta = dict(getattr(book, "knowledge_meta", None) or {})
     stored = meta.get("overview") if isinstance(meta.get("overview"), dict) else {}
-    runtime = build_block_driven_overview(db, book=book)
-    overview = {
-        "summary": (stored.get("summary") or book.overview_summary or runtime.get("summary") or ""),
-        "content_scope": (stored.get("content_scope") or runtime.get("content_scope") or ""),
-        "goals": (stored.get("goals") or runtime.get("goals") or ""),
-    }
+    summary = (stored.get("summary") or book.overview_summary or "").strip()
+    content_scope = (stored.get("content_scope") or "").strip()
+    goals = (stored.get("goals") or "").strip()
+
+    # Only fall back to the block-driven scan when the stored overview is
+    # incomplete. It runs a full block COUNT plus OFFSET sampling; computing it
+    # unconditionally cost ~114ms per request on a 12k-block book for a value
+    # that was then discarded.
+    if not (summary and content_scope and goals):
+        runtime = build_block_driven_overview(db, book=book)
+        summary = summary or (runtime.get("summary") or "").strip()
+        content_scope = content_scope or (runtime.get("content_scope") or "").strip()
+        goals = goals or (runtime.get("goals") or "").strip()
+
+    overview = {"summary": summary, "content_scope": content_scope, "goals": goals}
     has_overview = bool((overview.get("summary") or "").strip())
     return BridgeOverviewOut(
         book_id=book.id,
